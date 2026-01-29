@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Test – prawo (60 pytań)</title>
+<style>
+  body { font-family: Arial, sans-serif; background:#f4f6f8; padding: 24px; }
+  .quiz { background:#fff; padding: 20px; max-width: 980px; margin:auto; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+  .meta { display:flex; gap:12px; flex-wrap:wrap; color:#444; font-size:14px; margin-bottom: 8px; }
+  h1 { font-size: 18px; margin: 0 0 10px; }
+  h2 { margin: 10px 0 16px; font-size: 20px; line-height: 1.35; }
+  button.answer { display:block; width:100%; padding: 10px 12px; margin: 8px 0; font-size: 16px; cursor:pointer; border:1px solid #ddd; border-radius:8px; background:#fff; text-align:left; }
+  button.answer:disabled { cursor: not-allowed; opacity: .95; }
+  .correct { background:#c8f7c5 !important; border-color:#7fd27a !important; }
+  .wrong { background:#f7c5c5 !important; border-color:#e07a7a !important; }
+  .controls { display:flex; gap:10px; margin-top: 14px; flex-wrap:wrap; }
+  .controls button { padding:10px 12px; border-radius:8px; border:1px solid #ddd; cursor:pointer; background:#f7f7f7; }
+  .small { font-size: 12px; color:#666; }
+  .pill { padding: 2px 8px; border-radius: 999px; background:#eee; }
+</style>
+</head>
+<body>
+<div class="quiz">
+  <h1>Test – prawo (60 pytań)</h1>
+  <div class="meta">
+    <div><strong>Pytanie:</strong> <span id="qnum">-</span>/<span id="qtotal">-</span></div>
+    <div><strong>Wynik:</strong> <span id="score">0</span></div>
+    <div><strong>%:</strong> <span id="pct" class="pill">0%</span></div>
+    <div class="small">Klawisze: 1/2/3/4 = wybór odpowiedzi, Enter = następne</div>
+  </div>
+
+  <h2 id="question"></h2>
+  <div id="answers"></div>
+
+  <div class="controls">
+    <button id="next" onclick="nextQuestion()">Następne pytanie</button>
+    <button onclick="resetQuiz()">Reset (nowa losowa kolejność)</button>
+  </div>
+</div>
+
+<script>
+const questions = [
+  {
+    "num": 1,
+    "q": "Obowiązek podatkowy powstaje z chwilą:",
+    "a": [
+      "wydania decyzji podatkowej",
+      "zapłaty podatku",
+      "zaistnienia zdarzenia określonego w ustawie",
+      "złożenia deklaracji podatkowej"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 2,
+    "q": "Podatek VAT jest podatkiem:",
+    "a": [
+      "bezpośrednim",
+      "dochodowym",
+      "pośrednim",
+      "majątkowym"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 3,
+    "q": "Podatnikiem podatku dochodowego od osób fizycznych (PIT) jest:",
+    "a": [
+      "spółka z o.o.",
+      "osoba fizyczna uzyskująca dochód",
+      "spółka akcyjna",
+      "gmina"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 4,
+    "q": "Zobowiązanie podatkowe to:",
+    "a": [
+      "prawo podatnika do ulgi",
+      "obowiązek zapłaty podatku wynikający z obowiązku podatkowego",
+      "kara pieniężna nałożona przez urząd",
+      "interpretacja przepisów podatkowych"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 5,
+    "q": "Interpretacja podatkowa dotyczy:",
+    "a": [
+      "konkretnego stanu faktycznego lub zdarzenia przyszłego",
+      "wszystkich podatników w kraju",
+      "wyłącznie organów podatkowych",
+      "tylko podatków lokalnych"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 6,
+    "q": "Indywidualne interpretacje podatkowe wydaje:",
+    "a": [
+      "naczelnik urzędu skarbowego",
+      "dyrektor Krajowej Informacji Skarbowej",
+      "wojewoda",
+      "Minister Sprawiedliwości"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 7,
+    "q": "Obowiązek podatkowy w VAT co do zasady powstaje z chwilą:",
+    "a": [
+      "zapłaty należności",
+      "złożenia deklaracji",
+      "dokonania dostawy towaru lub wykonania usługi",
+      "wystawienia interpretacji"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 8,
+    "q": "Podstawą opodatkowania w PIT co do zasady jest:",
+    "a": [
+      "przychód",
+      "dochód",
+      "obrót",
+      "podatek należny"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 9,
+    "q": "Podatnikiem VAT jest:",
+    "a": [
+      "każdy konsument",
+      "wyłącznie osoba fizyczna",
+      "podmiot wykonujący samodzielnie działalność gospodarczą",
+      "tylko spółka kapitałowa"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 10,
+    "q": "Podatek PIT jest podatkiem:",
+    "a": [
+      "pośrednim",
+      "lokalnym",
+      "bezpośrednim",
+      "majątkowym"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 11,
+    "q": "Spory ze stosunku pracy rozpatruje:",
+    "a": [
+      "sąd rejonowy – wydział pracy",
+      "sąd administracyjny",
+      "sąd okręgowy – wydział karny",
+      "Trybunał Konstytucyjny"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 12,
+    "q": "Stosunek pracy charakteryzuje się m.in.:",
+    "a": [
+      "brakiem podporządkowania pracownika",
+      "wykonywaniem pracy na własne ryzyko",
+      "podporządkowaniem pracownika pracodawcy",
+      "jednorazowym wykonaniem dzieła"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 13,
+    "q": "Która cecha najczęściej odróżnia działalność gospodarczą od stosunku pracy?",
+    "a": [
+      "stałość wynagrodzenia",
+      "podporządkowanie",
+      "samodzielność i ponoszenie ryzyka",
+      "określone godziny pracy"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 14,
+    "q": "Umowa zlecenia regulowana jest przez:",
+    "a": [
+      "Kodeks pracy",
+      "Kodeks cywilny",
+      "Prawo przedsiębiorców",
+      "Konstytucję RP"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 15,
+    "q": "Umowa o dzieło polega na:",
+    "a": [
+      "starannym działaniu",
+      "wykonywaniu pracy pod kierownictwem",
+      "osiągnięciu konkretnego rezultatu",
+      "świadczeniu pracy ciągłej"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 16,
+    "q": "Minimalne wynagrodzenie za pracę:",
+    "a": [
+      "ustala pracodawca",
+      "jest dowolne",
+      "określane jest w przepisach prawa",
+      "dotyczy tylko umów cywilnoprawnych"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 17,
+    "q": "Urlop wypoczynkowy przysługuje:",
+    "a": [
+      "każdej osobie wykonującej umowę",
+      "tylko przedsiębiorcom",
+      "pracownikom zatrudnionym na umowę o pracę",
+      "zleceniobiorcom"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 18,
+    "q": "Państwowa Inspekcja Pracy zajmuje się:",
+    "a": [
+      "kontrolą przedsiębiorców w zakresie podatków",
+      "nadzorem nad przestrzeganiem prawa pracy",
+      "rozstrzyganiem sporów sądowych",
+      "wypłatą wynagrodzeń"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 19,
+    "q": "Która z poniższych nie jest umową prawa pracy?",
+    "a": [
+      "umowa o pracę na czas nieokreślony",
+      "umowa o pracę na okres próbny",
+      "umowa zlecenia",
+      "umowa o pracę na czas określony"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 20,
+    "q": "Mediacja (komisja pojednawcza) w sporach pracowniczych ma na celu:",
+    "a": [
+      "ukaranie pracodawcy",
+      "szybkie zwolnienie pracownika",
+      "polubowne rozwiązanie sporu",
+      "zastąpienie sądu pracy"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 21,
+    "q": "Jeżeli towar jest niezgodny z umową, konsument może złożyć oświadczenie o obniżeniu ceny:",
+    "a": [
+      "przy nieistotnej niezgodności",
+      "po skutecznej naprawie",
+      "po skutecznej wymianie",
+      "po odrzuceniu reklamacji przez przedsiębiorcę"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 22,
+    "q": "Przy pierwszym zgłoszeniu niezgodności towaru z umową konsument może żądać:",
+    "a": [
+      "tylko naprawy",
+      "tylko naprawy lub wymiany",
+      "tylko zwrotu pieniędzy",
+      "naprawy lub wymiany, a w przypadkach ustawowych także obniżenia ceny lub odstąpienia od umowy"
+    ],
+    "correct": 3
+  },
+  {
+    "num": 23,
+    "q": "Prawo odstąpienia od umowy przysługuje, gdy umowa została zawarta:",
+    "a": [
+      "w lokalu przedsiębiorstwa",
+      "w miejscu stałej działalności przedsiębiorcy",
+      "na odległość",
+      "poza lokalem przedsiębiorstwa poniżej 50 zł"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 24,
+    "q": "Termin na odstąpienie od umowy bez podania przyczyny wynosi:",
+    "a": [
+      "zawsze 14 dni",
+      "zawsze 30 dni",
+      "co do zasady 14 dni, a w określonych przypadkach 30 dni",
+      "21 dni"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 25,
+    "q": "Przy reklamacji z tytułu rękojmi odpowiedzialny jest:",
+    "a": [
+      "sprzedawca",
+      "kupujący",
+      "producent",
+      "firma kurierska"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 26,
+    "q": "Odpowiedź na reklamację konsumenta powinna być udzielona w terminie:",
+    "a": [
+      "7 dni",
+      "14 dni",
+      "21 dni",
+      "30 dni"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 27,
+    "q": "Gwarancja:",
+    "a": [
+      "jest tym samym co rękojmia",
+      "jest dodatkową umową gwaranta z kupującym",
+      "wyłącza inne roszczenia",
+      "obejmuje wyłącznie naprawę"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 28,
+    "q": "Wsparcia w zakresie praw konsumenta udziela:",
+    "a": [
+      "Rzecznik Praw Obywatelskich",
+      "Rzecznik Pacjenta",
+      "Rzecznik Finansowy",
+      "Rzecznik konsumentów"
+    ],
+    "correct": 3
+  },
+  {
+    "num": 29,
+    "q": "Umowę można zawrzeć w formie:",
+    "a": [
+      "ustnej",
+      "pisemnej",
+      "dokumentowej",
+      "każdej z powyższych"
+    ],
+    "correct": 3
+  },
+  {
+    "num": 30,
+    "q": "Wada fizyczna towaru występuje, gdy:",
+    "a": [
+      "towar jest dowodem w sprawie",
+      "należy do osoby trzeciej",
+      "jest niezgodny z umową",
+      "żadna z powyższych"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 31,
+    "q": "Zobowiązanie to sytuacja, w której:",
+    "a": [
+      "wierzyciel spełnia świadczenie",
+      "dłużnik żąda świadczenia",
+      "wierzyciel może żądać świadczenia od dłużnika",
+      "dłużnik decyduje o spełnieniu świadczenia"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 32,
+    "q": "Data zawarcia umowy jest istotna m.in. dla:",
+    "a": [
+      "reprezentacji",
+      "prawa właściwego",
+      "nie ma znaczenia",
+      "miejsca podpisania"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 33,
+    "q": "Postanowienia końcowe nie zawierają:",
+    "a": [
+      "klauzuli arbitrażowej",
+      "wyboru prawa",
+      "wyboru sądu",
+      "wynagrodzenia"
+    ],
+    "correct": 3
+  },
+  {
+    "num": 34,
+    "q": "W osnowie umowy nie umieszcza się:",
+    "a": [
+      "stron",
+      "kar umownych",
+      "przedmiotu umowy",
+      "wynagrodzenia"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 35,
+    "q": "Komparycja umowy zawiera:",
+    "a": [
+      "opis przedmiotu",
+      "zapis na sąd polubowny",
+      "kary umowne",
+      "reprezentację stron"
+    ],
+    "correct": 3
+  },
+  {
+    "num": 36,
+    "q": "Świadczenie okresowe:",
+    "a": [
+      "jest jednorazowe",
+      "jest spełniane periodycznie",
+      "jest ciągłe",
+      "żadne z powyższych"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 37,
+    "q": "Kara umowna:",
+    "a": [
+      "dotyczy świadczeń pieniężnych",
+      "jest niepieniężna",
+      "jest wyłącznie pieniężna",
+      "zwalnia z zobowiązania"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 38,
+    "q": "Brak określenia reprezentacji zarządu skutkuje:",
+    "a": [
+      "reprezentacją jednoosobową",
+      "reprezentacją przez pełnomocnika",
+      "reprezentacją przez RN",
+      "reprezentacją łączną"
+    ],
+    "correct": 3
+  },
+  {
+    "num": 39,
+    "q": "Spółka w upadłości wskazuje w komparycji:",
+    "a": [
+      "„w likwidacji”",
+      "„w organizacji”",
+      "dane syndyka",
+      "dane nadzorcy"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 40,
+    "q": "W postanowieniach końcowych wskazuje się:",
+    "a": [
+      "liczbę egzemplarzy",
+      "nazwę umowy",
+      "datę",
+      "miejsce zawarcia"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 41,
+    "q": "Stowarzyszenie rejestrowe wymaga co najmniej:",
+    "a": [
+      "3 osób",
+      "2 osób",
+      "10 osób",
+      "7 osób"
+    ],
+    "correct": 3
+  },
+  {
+    "num": 42,
+    "q": "Minimalny kapitał zakładowy sp. z o.o. wynosi:",
+    "a": [
+      "5 000 zł",
+      "100 000 zł",
+      "1 zł",
+      "50 000 zł"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 43,
+    "q": "Fundacja zakładana jest przez:",
+    "a": [
+      "fundatora",
+      "zarząd",
+      "wspólników",
+      "akcjonariuszy"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 44,
+    "q": "Minimalny kapitał akcyjny S.A. wynosi:",
+    "a": [
+      "10 000 zł",
+      "1 zł",
+      "100 000 zł",
+      "50 000 zł"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 45,
+    "q": "Do założenia sp. z o.o. wymagane jest:",
+    "a": [
+      "tylko zawarcie umowy",
+      "umowa, wkłady i wpis do KRS",
+      "tylko wpis do KRS",
+      "tylko wkłady"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 46,
+    "q": "Minimalny kapitał PSA wynosi:",
+    "a": [
+      "1 zł",
+      "1 000 zł",
+      "100 000 zł",
+      "5 000 zł"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 47,
+    "q": "Spółdzielnia socjalna może być założona przez:",
+    "a": [
+      "osoby fizyczne",
+      "osoby prawne",
+      "osoby fizyczne lub prawne",
+      "żadna z powyższych"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 48,
+    "q": "Rada dyrektorów występuje w:",
+    "a": [
+      "S.A.",
+      "sp. z o.o.",
+      "SKA",
+      "PSA"
+    ],
+    "correct": 3
+  },
+  {
+    "num": 49,
+    "q": "Fundacja może:",
+    "a": [
+      "wypłacać dywidendę",
+      "przeznaczać zysk na cele statutowe",
+      "nie prowadzić działalności",
+      "żadna z powyższych"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 50,
+    "q": "Stowarzyszenie zwykłe wymaga co najmniej:",
+    "a": [
+      "7 osób",
+      "3 osób",
+      "2 osób",
+      "10 osób"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 51,
+    "q": "Wolne zawody mogą prowadzić spółkę w formie:",
+    "a": [
+      "partnerskiej",
+      "akcyjnej",
+      "z o.o.",
+      "komandytowej"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 52,
+    "q": "W spółce komandytowej odpowiada:",
+    "a": [
+      "komandytariusz",
+      "komplementariusz",
+      "zgromadzenie wspólników",
+      "zarząd"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 53,
+    "q": "Spółka cywilna:",
+    "a": [
+      "ma osobowość prawną",
+      "ma zarząd",
+      "powstaje przez umowę",
+      "wyłącza odpowiedzialność wspólników"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 54,
+    "q": "W prawie wyróżnia się spółki:",
+    "a": [
+      "tylko handlowe",
+      "handlowe i osobowe",
+      "handlowe, osobowe i cywilną",
+      "żadna z powyższych"
+    ],
+    "correct": 2
+  },
+  {
+    "num": 55,
+    "q": "Spółką kapitałową nie jest:",
+    "a": [
+      "SKA",
+      "S.A.",
+      "sp. z o.o.",
+      "PSA"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 56,
+    "q": "Poza KSH pozostaje:",
+    "a": [
+      "spółka partnerska",
+      "spółka jawna",
+      "spółka akcyjna",
+      "spółka cywilna"
+    ],
+    "correct": 3
+  },
+  {
+    "num": 57,
+    "q": "Minimalny kapitał SKA wynosi:",
+    "a": [
+      "10 000 zł",
+      "5 000 zł",
+      "1 zł",
+      "50 000 zł"
+    ],
+    "correct": 3
+  },
+  {
+    "num": 58,
+    "q": "Wspólnicy spółki jawnej odpowiadają:",
+    "a": [
+      "solidarnie i bez ograniczeń",
+      "do wysokości wkładów",
+      "częściowo",
+      "według umowy"
+    ],
+    "correct": 0
+  },
+  {
+    "num": 59,
+    "q": "Do CEIDG wpisuje się:",
+    "a": [
+      "jednoosobową sp. z o.o.",
+      "jednoosobową działalność gospodarczą",
+      "spółkę jawną",
+      "spółkę partnerską"
+    ],
+    "correct": 1
+  },
+  {
+    "num": 60,
+    "q": "Spółką osobową nie jest:",
+    "a": [
+      "spółka jawna",
+      "spółka komandytowa",
+      "spółka komandytowo-akcyjna",
+      "spółka akcyjna"
+    ],
+    "correct": 3
+  }
+];
+
+
+let order = [];
+let pos = 0;
+let score = 0;
+let answered = false;
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function updatePct() {
+  const pct = questions.length ? Math.round((score / questions.length) * 100) : 0;
+  document.getElementById("pct").innerText = pct + "%";
+}
+
+function init() {
+  order = shuffle([...Array(questions.length).keys()]);
+  pos = 0;
+  score = 0;
+  answered = false;
+  document.getElementById("qtotal").innerText = questions.length;
+  document.getElementById("score").innerText = score;
+  updatePct();
+  loadCurrent();
+}
+
+function loadCurrent() {
+  answered = false;
+  const qIndex = order[pos];
+  const current = questions[qIndex];
+
+  document.getElementById("qnum").innerText = (pos + 1);
+  document.getElementById("question").innerText = current.num + ". " + current.q;
+
+  const answersDiv = document.getElementById("answers");
+  answersDiv.innerHTML = "";
+
+  current.a.forEach((text, index) => {
+    const btn = document.createElement("button");
+    btn.className = "answer";
+    const label = String.fromCharCode(65 + index);
+    btn.innerText = label + ". " + text;
+    btn.onclick = () => checkAnswer(btn, index, current.correct);
+    answersDiv.appendChild(btn);
+  });
+}
+
+function checkAnswer(button, chosen, correct) {
+  if (answered) return;
+  answered = true;
+
+  const buttons = document.querySelectorAll("#answers button");
+  buttons.forEach(b => b.disabled = true);
+
+  if (chosen === correct) {
+    button.classList.add("correct");
+    score += 1;
+    document.getElementById("score").innerText = score;
+    updatePct();
+  } else {
+    button.classList.add("wrong");
+    if (buttons[correct]) buttons[correct].classList.add("correct");
+  }
+}
+
+function nextQuestion() {
+  if (pos < order.length - 1) {
+    pos += 1;
+    loadCurrent();
+  } else {
+    const pct = questions.length ? Math.round((score / questions.length) * 100) : 0;
+    alert(`Koniec. Wynik: ${score}/${questions.length} (${pct}%)`);
+  }
+}
+
+function resetQuiz() {
+  init();
+}
+
+// skróty klawiaturowe
+document.addEventListener("keydown", (e) => {
+  const buttons = document.querySelectorAll("#answers button");
+  if (e.key === "Enter") {
+    nextQuestion();
+    return;
+  }
+  const n = parseInt(e.key, 10);
+  if (!isNaN(n) && n >= 1 && n <= buttons.length) {
+    buttons[n - 1].click();
+  }
+});
+
+init();
+</script>
+</body>
+</html>
